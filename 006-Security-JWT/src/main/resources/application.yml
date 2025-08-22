@@ -1,0 +1,29 @@
+server:
+  port: 9898
+
+spring:
+  config:
+    import: "optional:configserver:"  # FIX: Required from Spring Boot 2.4+
+  
+  datasource:
+    url: jdbc:mysql://localhost:3306/empdatabase
+    username: hbstudent
+    password: hbstudent
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+        
+  application:
+    name: jwt-token-service
+
+  cloud:
+    config:
+      uri:
+        - http://localhost:9196

@@ -1,0 +1,67 @@
+server:
+  port: 8989
+
+spring:
+  application:
+    name: GATEWAY-SERVICE
+    
+  config:
+    import: "optional:configserver:"
+  cloud:
+    config:
+      uri:
+        - http://localhost:9196
+
+    gateway:
+      routes:
+        - id: order-service
+          uri: lb://ORDER-SERVICE
+          predicates:
+            - Path=/order/**
+            #filters: AuthenticationFilter this is added for jwt-token
+            #to tell that before going to other 2 api payment and order plz validate the token first 
+          filters: AuthenticationFilter 
+          # Uncomment and fix below if you're using Resilience4j (Hystrix is not supported)
+          # filters:
+          #   - name: CircuitBreaker
+          #     args:
+          #       name: orderService
+          #       fallbackUri: forward:/orderFallback
+
+        - id: payment-service
+          uri: lb://PAYMENT-SERVICE
+          predicates:
+            - Path=/payment/**
+          filters: AuthenticationFilter  
+          # filters:
+          #   - name: CircuitBreaker
+          #     args:
+          #       name: paymentService
+          #       fallbackUri: forward:/paymentFallback
+          
+        - id: jwt-token-service
+          uri: lb://JWT-TOKEN-SERVICE
+          predicates:
+            - Path=/authController/**
+          filters: StripPrefix=0
+
+#as we are configure config server so 
+#all the common code move to config-server    
+#eureka:
+#  client:
+#    register-with-eureka: true
+#    fetch-registry: true
+
+#management:
+#  endpoints:
+#    web:
+#      exposure:
+#        include: hystrix.stream
+
+#hystrix:
+#  command:
+#    fallbackcmd:
+#      execution:
+#        isolation:
+#          thread:
+#            timeoutInMilliseconds: 5000

@@ -1,0 +1,102 @@
+server:
+  port: 9192
+
+spring:
+  # zipkin:
+  #   base-url: http://localhost:9411/  # For older versions of Spring Cloud Sleuth
+
+  management:
+    tracing:
+      sampling:
+        probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
+
+  config:
+    import: "optional:configserver:"  # FIX: Required from Spring Boot 2.4+
+
+  
+  #h2:
+    #console:
+      #enabled: true
+
+  #datasource:
+    #url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
+    #driver-class-name: org.h2.Driver
+    #username: sa
+
+  #jpa:
+    #database-platform: org.hibernate.dialect.H2Dialect
+  
+  datasource:
+    url: jdbc:mysql://localhost:3306/empdatabase
+    username: hbstudent
+    password: hbstudent
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+        
+  application:
+    name: order-service
+
+  cloud:
+    config:
+      uri:
+        - http://localhost:9196
+
+# below changes for resilience4j
+management:
+  health:
+    circuitbreakers:
+      enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      userService:
+        registerHealthIndicator: true
+        eventConsumerBufferSize: 10
+        failureRateThreshold: 50
+        minimumNumberOfCalls: 5
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        permittedNumberOfCallsInHalfOpenState: 3
+        slidingWindowSize: 10
+        slidingWindowType: COUNT_BASED
+
+  retry:
+    instances:
+      userService:
+        #maxRetryAttempts: 5
+        waitDuration: 10s
+
+# as we are configure config server so 
+# all the common code move to config-server    
+
+# eureka:
+#   client:
+#     register-with-eureka: true
+#     fetch-registry: true
+
+    # ***below is not mandetory***
+#     service-url:
+#       defaultZone: http://localhost:8761/eureka/
+#   initial-instance-info-replication-interval-seconds: 
+
+# logging:
+#   file: C:/Users/Basant.Hota/Desktop/oms.log

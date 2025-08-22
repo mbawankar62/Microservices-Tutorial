@@ -1,0 +1,13 @@
+#this need needs to talk to config server 
+#we are giving spring-cloud-config details 
+#added in this file because bootstrap.yml loaded before application.yml
+#below changes were not working in bootstrap.yml file so 
+#moved to application.yml file
+
+#spring:
+#  config:
+#    import: "optional:configserver:"  
+#  cloud:
+#    config:
+#      uri:
+#        - http://localhost:9196
