@@ -1,12 +1,22 @@
 package com.microservice.apigateway.filter;
 
+import java.nio.charset.StandardCharsets;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+//import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import org.springframework.http.server.reactive.ServerHttpResponse;
+import reactor.core.publisher.Mono;
+import org.springframework.http.MediaType;
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 /**
  * token we don't want to do validate manually which we are creating in jwt
  * security, so we are giving that responsibility to gateway
@@ -36,9 +46,25 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
 			
 			if (validator.isSecured.test(exchange.getRequest())) {
 				// header contains token or not
+				//if (!exchange.getRequest().getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+					//throw new RuntimeException("missing authorization header");
+				//}
+				
+				 if (!exchange.getRequest().getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
+			            return handleError(exchange, "Missing Authorization Header", HttpStatus.UNAUTHORIZED);
+			        }
+				 
 				if (!exchange.getRequest().getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
-					throw new RuntimeException("missing authorization header");
+				    ServerHttpResponse response = exchange.getResponse();
+				    response.setStatusCode(HttpStatus.UNAUTHORIZED);
+				    response.getHeaders().add(HttpHeaders.CONTENT_TYPE, "application/json");
+
+				    String body = "{\"error\": \"Authorization token is required\"}";
+				    DataBuffer buffer = response.bufferFactory().wrap(body.getBytes(StandardCharsets.UTF_8));
+
+				    return response.writeWith(Mono.just(buffer));
 				}
+
 
 				String authHeader = exchange.getRequest().getHeaders().get(HttpHeaders.AUTHORIZATION).get(0);
 				if (authHeader != null && authHeader.startsWith("Bearer ")) {
@@ -74,4 +100,15 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
 	public static class Config {
 
 	}
+	
+	private Mono<Void> handleError(ServerWebExchange exchange, String errorMessage, HttpStatus status) {
+	        ServerHttpResponse response = exchange.getResponse();
+	        response.setStatusCode(status);
+	        response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+
+	        String body = String.format("{ \"error\": \"%s\" }", errorMessage);
+	        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+
+	        return response.writeWith(Mono.just(response.bufferFactory().wrap(bytes)));
+	    }
 }

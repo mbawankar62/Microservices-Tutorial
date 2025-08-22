@@ -1,5 +1,5 @@
 server:
-  port: 9191
+  port: 9092
 spring:
   application:
     name: payment-service
@@ -56,7 +56,7 @@ spring:
 #  client:
 #    register-with-eureka: true
 #    fetch-registry: true
-     
+        
 logging:
  file:
-  name: C:/Users/MOHIT/Desktop/Sharad Training/Microservices-logs/microservices.log
+  name: C:/Users/MOHIT/Desktop/Microservices-POC/Microservices-logs/microservices.log
